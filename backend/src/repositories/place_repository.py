@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from src.models.favorite_place_model import FavoritePlace
 
+#убрать!!!!
 def create_place(db: Session, place_data: dict):
     place = FavoritePlace(**place_data)
     db.add(place)

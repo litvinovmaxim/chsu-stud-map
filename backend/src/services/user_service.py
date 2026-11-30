@@ -23,6 +23,7 @@ def update_user(db: Session, user_id: int, data):
 
     return user_repository.update_user(db, user, update_data)
 
+# убрать!!!
 def delete_user(db: Session, user_id: int):
     user = user_repository.get_user_by_id(db, user_id)
 
