@@ -39,7 +39,7 @@ def event_to_dict(event, is_favorite=False):
 
 def get_events(
     db: Session,
-    user_id: int,
+    user_id: int | None = None,
     search: str = None,
     event_type: str = None,
     level: str = None,
@@ -79,7 +79,7 @@ def get_events(
 
     favorite_ids = set()
 
-    if event_ids:
+    if user_id is not None and event_ids:
         favorite_ids = {
             row[0]
             for row in db.query(UserEvent.id_event)
@@ -99,7 +99,7 @@ def get_events(
     ]
 
 
-def get_event_by_id(db: Session, event_id: int, user_id: int):
+def get_event_by_id(db: Session, event_id: int, user_id: int | None = None):
     """Получает подробную информацию об одном мероприятии"""
 
     event = (
@@ -116,15 +116,18 @@ def get_event_by_id(db: Session, event_id: int, user_id: int):
     if not event:
         return None
 
-    is_favorite = (
-        db.query(UserEvent)
-        .filter(
-            UserEvent.id_user == user_id,
-            UserEvent.id_event == event_id
+    is_favorite = False
+
+    if user_id is not None:
+        is_favorite = (
+                db.query(UserEvent)
+                .filter(
+                    UserEvent.id_user == user_id,
+                    UserEvent.id_event == event_id
+                )
+                .first()
+                is not None
         )
-        .first()
-        is not None
-    )
 
     return event_to_dict(event, is_favorite)
 

@@ -25,12 +25,10 @@ def get_my_favorite_events(
 def search_events(
     search: str | None = Query(default=None),
     status: str | None = Query(default=None),
-    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     return event_service.get_events(
         db=db,
-        user_id=current_user.id,
         search=search,
         status=status
     )
@@ -39,12 +37,10 @@ def search_events(
 # Получить все мероприятия
 @router.get("/", response_model=list[EventResponse])
 def get_events(
-    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     return event_service.get_events(
         db=db,
-        user_id=current_user.id,
         search=None,
         event_type=None,
         level=None,
@@ -56,13 +52,11 @@ def get_events(
 @router.get("/{event_id}", response_model=EventResponse)
 def get_event(
     event_id: int,
-    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     event = event_service.get_event_by_id(
         db,
-        event_id,
-        current_user.id
+        event_id
     )
 
     if not event:
