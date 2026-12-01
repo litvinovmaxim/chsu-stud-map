@@ -46,5 +46,4 @@ def remove_favorite_place(
             status_code=404,
             detail="Favorite place not found"
         )
-
     return {"message": "Favorite place deleted"}

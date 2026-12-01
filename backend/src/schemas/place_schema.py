@@ -10,12 +10,6 @@ class PlaceCreate(BaseModel):
     osm_type: Optional[str] = None
     osm_id: Optional[int] = None
 
-'''class PlaceUpdate(BaseModel):
-    name: Optional[str] = None
-    address: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None'''
-
 class PlaceResponse(BaseModel):
     id: int
     name: str

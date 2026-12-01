@@ -30,7 +30,6 @@ app.include_router(auth_router.router, prefix="/auth")
 app.include_router(user_router.router, prefix="/users")
 app.include_router(building_router.router, prefix="/buildings")
 app.include_router(event_router.router, prefix="/events")
-#app.include_router(place_router.router, prefix="/places")
 app.include_router(favorite_place_router.router, prefix="/favorites")
 
 def create_app():
