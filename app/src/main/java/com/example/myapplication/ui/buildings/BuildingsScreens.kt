@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Apartment
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -129,8 +131,6 @@ fun BuildingsScreen(
                 items(state.filtered, key = { it.listKey() }) { place ->
                     BuildingListRow(
                         place = place,
-                        isFavorite = state.isFavorite(place),
-                        onToggleFavorite = onToggleFavorite?.let { { it(place) } },
                         onClick = { onPlaceClick(place) }
                     )
                     HorizontalDivider()
@@ -143,8 +143,6 @@ fun BuildingsScreen(
 @Composable
 private fun BuildingListRow(
     place: OsmPlaceDto,
-    isFavorite: Boolean = false,
-    onToggleFavorite: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val displayAddress = remember(place) {
@@ -168,15 +166,6 @@ private fun BuildingListRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (onToggleFavorite != null) {
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = if (isFavorite) "Убрать из избранного" else "В избранное",
-                    tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                )
-            }
-        }
         Icon(
             imageVector = Icons.Outlined.Apartment,
             contentDescription = null,
@@ -197,9 +186,23 @@ fun BuildingDetailScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var showRemoveConfirm by remember { mutableStateOf(false) }
 
     var currentAddress by remember(place) {
         mutableStateOf(place.address)
+    }
+
+    val performToggleFavorite = {
+        if (isFavorite) {
+            showRemoveConfirm = true
+        } else {
+            val placeWithAddress = if (place.address.isNullOrBlank() && !currentAddress.isNullOrBlank()) {
+                place.copy(address = currentAddress)
+            } else place
+            onAddFavorite(placeWithAddress) { message ->
+                scope.launch { snackbar.showSnackbar(message) }
+            }
+        }
     }
 
     // Если у места не заполнен адрес — пытаемся найти его в нашей локальной базе адресов
@@ -222,14 +225,7 @@ fun BuildingDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        val placeWithAddress = if (place.address.isNullOrBlank() && !currentAddress.isNullOrBlank()) {
-                            place.copy(address = currentAddress)
-                        } else place
-                        onAddFavorite(placeWithAddress) { message ->
-                            scope.launch { snackbar.showSnackbar(message) }
-                        }
-                    }) {
+                    IconButton(onClick = performToggleFavorite) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = if (isFavorite) "Убрать из избранного" else "В избранное",
@@ -279,14 +275,7 @@ fun BuildingDetailScreen(
             )
             Spacer(Modifier.height(24.dp))
             Button(
-                onClick = {
-                    val placeWithAddress = if (place.address.isNullOrBlank() && !currentAddress.isNullOrBlank()) {
-                        place.copy(address = currentAddress)
-                    } else place
-                    onAddFavorite(placeWithAddress) { message ->
-                        scope.launch { snackbar.showSnackbar(message) }
-                    }
-                },
+                onClick = performToggleFavorite,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 colors = if (isFavorite) {
                     ButtonDefaults.filledTonalButtonColors()
@@ -304,17 +293,66 @@ fun BuildingDetailScreen(
             }
         }
     }
+
+    if (showRemoveConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRemoveConfirm = false },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = "Удалить из избранного?",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = "Вы точно хотите удалить «${place.name}» из избранного?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRemoveConfirm = false
+                        val placeWithAddress = if (place.address.isNullOrBlank() && !currentAddress.isNullOrBlank()) {
+                            place.copy(address = currentAddress)
+                        } else place
+                        onAddFavorite(placeWithAddress) { message ->
+                            scope.launch { snackbar.showSnackbar(message) }
+                        }
+                    }
+                ) {
+                    Text(
+                        text = "Удалить",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRemoveConfirm = false }) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
 }
 
 private fun OsmPlaceDto.listKey(): String = "${osmType.orEmpty()}-${osmId ?: "$latitude-$longitude"}"
 
 private fun buildingDescription(place: OsmPlaceDto): String {
+    if (!place.description.isNullOrBlank()) {
+        return place.description
+    }
     val category = when (place.category) {
         "buildings" -> "учебный корпус"
         "dormitories" -> "общежитие"
         "sports" -> "спортивный объект"
         else -> place.category ?: "объект кампуса"
     }
-    // TODO: подробное описание этажей — отдельное поле на бэке, сейчас его нет
-    return "Это $category. Данные пришли с сервера (OpenStreetMap через /places/map/places)."
+    return "Это $category ЧГУ."
 }

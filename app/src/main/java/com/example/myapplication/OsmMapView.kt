@@ -97,10 +97,45 @@ fun OsmMapView(
     // Диалог ввода названия при добавлении в избранное
     var showAddDialog by remember { mutableStateOf(false) }
     var newPlaceName by remember { mutableStateOf("") }
+    var showRemoveFavDialog by remember { mutableStateOf(false) }
 
-    val filteredPoints = remember(selectedCategory, allPoints) {
-        if (selectedCategory == PlaceCategory.ALL) allPoints
-        else allPoints.filter { it.category == selectedCategory }
+    val filteredPoints = remember(selectedCategory, allPoints, favoritePlaces) {
+        when (selectedCategory) {
+            PlaceCategory.ALL -> allPoints
+            PlaceCategory.FAVORITES -> {
+                // На фильтре "Избранное" показываем объекты кампуса, которые добавлены в избранное
+                allPoints.filter { point ->
+                    favoritePlaces.any { fav ->
+                        Math.abs(fav.latitude - point.latitude) < 0.0003 &&
+                            Math.abs(fav.longitude - point.longitude) < 0.0003
+                    }
+                }
+            }
+            else -> allPoints.filter { it.category == selectedCategory }
+        }
+    }
+
+    val filteredFavorites = remember(selectedCategory, allPoints, favoritePlaces) {
+        when (selectedCategory) {
+            PlaceCategory.ALL -> {
+                // На фильтре "Все" показываем избранные места (не дублируя объекты кампуса)
+                favoritePlaces.filter { fav ->
+                    allPoints.none { pt ->
+                        Math.abs(fav.latitude - pt.latitude) < 0.0003 &&
+                            Math.abs(fav.longitude - pt.longitude) < 0.0003
+                    }
+                }
+            }
+            PlaceCategory.FAVORITES -> {
+                // На фильтре "Избранное" показываем все сохранённые пользователем места
+                favoritePlaces
+            }
+            else -> {
+                // На специфических фильтрах (Корпуса, Общежития, Быстрое питание)
+                // отображаются только объекты выбранной категории
+                emptyList()
+            }
+        }
     }
 
     // База данных офлайн-тайлов карты
@@ -153,7 +188,7 @@ fun OsmMapView(
             selectedPoint = MapPoint(
                 id = "fav-${existingFav.id}",
                 title = existingFav.name,
-                category = PlaceCategory.OTHER,
+                category = PlaceCategory.FAVORITES,
                 latitude = existingFav.latitude,
                 longitude = existingFav.longitude,
                 address = existingFav.address,
@@ -180,7 +215,7 @@ fun OsmMapView(
         selectedPoint = MapPoint(
             id = "custom-$lat-$lon",
             title = "Точка на карте",
-            category = PlaceCategory.OTHER,
+            category = PlaceCategory.FAVORITES,
             latitude = lat,
             longitude = lon,
             address = null,
@@ -299,9 +334,11 @@ fun OsmMapView(
                         snippet = point.address
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                         val iconRes = when (point.category) {
-                            PlaceCategory.BUILDINGS -> R.drawable.ic_marker_red
-                            PlaceCategory.DORMITORIES -> R.drawable.ic_marker_yellow
-                            else -> R.drawable.ic_marker_blue
+                            PlaceCategory.BUILDINGS -> R.drawable.ic_marker_blue
+                            PlaceCategory.DORMITORIES -> R.drawable.ic_marker_orange
+                            PlaceCategory.FOOD -> R.drawable.ic_marker_green
+                            PlaceCategory.FAVORITES -> R.drawable.ic_marker_yellow
+                            PlaceCategory.ALL -> R.drawable.ic_marker_blue
                         }
                         icon = ContextCompat.getDrawable(context, iconRes)
                         // Отключаем стандартный белый балун OSMdroid, чтобы не открывалось 2 карточки
@@ -318,7 +355,7 @@ fun OsmMapView(
                 }
 
                 // 2. Отображаем сохранённые избранные места пользователя
-                favoritePlaces.forEach { fav ->
+                filteredFavorites.forEach { fav ->
                     val marker = Marker(view).apply {
                         position = GeoPoint(fav.latitude, fav.longitude)
                         title = fav.name
@@ -332,7 +369,7 @@ fun OsmMapView(
                             selectedPoint = MapPoint(
                                 id = "fav-${fav.id}",
                                 title = fav.name,
-                                category = PlaceCategory.OTHER,
+                                category = PlaceCategory.FAVORITES,
                                 latitude = fav.latitude,
                                 longitude = fav.longitude,
                                 address = fav.address,
@@ -398,19 +435,20 @@ fun OsmMapView(
                     ) {
                         when {
                             point.isCampus -> {
+                                val (badgeBg, badgeText, badgeLabel) = when (point.category) {
+                                    PlaceCategory.DORMITORIES -> Triple(Color(0xFFFFF3E0), Color(0xFFE65100), "Общежитие ЧГУ")
+                                    PlaceCategory.FOOD -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), "Столовая ЧГУ")
+                                    else -> Triple(Color(0xFFE3F2FD), Color(0xFF1565C0), "Корпус ЧГУ")
+                                }
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    color = badgeBg,
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
-                                        text = when (point.category) {
-                                            PlaceCategory.DORMITORIES -> "Общежитие ЧГУ"
-                                            PlaceCategory.FOOD -> "Столовая ЧГУ"
-                                            else -> "Корпус ЧГУ"
-                                        },
+                                        text = badgeLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        color = badgeText,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
@@ -505,11 +543,7 @@ fun OsmMapView(
                     if (isFavorite) {
                         OutlinedButton(
                             onClick = {
-                                onRemoveFavorite?.invoke(matchingFav!!.id) { msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                    selectedPoint = null
-                                    customMarkerPoint = null
-                                }
+                                showRemoveFavDialog = true
                             },
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.primary
@@ -556,6 +590,53 @@ fun OsmMapView(
                     }
                 }
             }
+
+            // Окно защиты от случайного удаления из избранного
+            if (showRemoveFavDialog && matchingFav != null) {
+                AlertDialog(
+                    onDismissRequest = { showRemoveFavDialog = false },
+                    shape = RoundedCornerShape(20.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    title = {
+                        Text(
+                            text = "Удалить из избранного?",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = "Вы точно хотите удалить «${point.title}» из избранного?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showRemoveFavDialog = false
+                                onRemoveFavorite?.invoke(matchingFav.id) { msg ->
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    selectedPoint = null
+                                    customMarkerPoint = null
+                                }
+                            }
+                        ) {
+                            Text(
+                                text = "Удалить",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showRemoveFavDialog = false }) {
+                            Text("Отмена")
+                        }
+                    }
+                )
+            }
         }
 
         // Диалог ввода названия при добавлении в избранное
@@ -576,6 +657,15 @@ fun OsmMapView(
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = newPlaceName,
+                            onValueChange = { newPlaceName = it },
+                            label = { Text("Название места") },
+                            placeholder = { Text("Например: Корпус №1 или Мой дом") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         if (!currentAddr.isNullOrBlank()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -592,15 +682,6 @@ fun OsmMapView(
                                 )
                             }
                         }
-                        OutlinedTextField(
-                            value = newPlaceName,
-                            onValueChange = { newPlaceName = it },
-                            label = { Text("Название места") },
-                            placeholder = { Text("Например: Корпус №1 или Мой дом") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
                 },
                 confirmButton = {

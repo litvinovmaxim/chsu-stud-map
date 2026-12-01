@@ -110,15 +110,6 @@ fun WelcomeScreen(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Череповецкий государственный университет",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-
                 Spacer(modifier = Modifier.height(28.dp))
 
                 // Блок с кратким рассказом о возможностях приложения
@@ -128,25 +119,31 @@ fun WelcomeScreen(
                 ) {
                     FeatureItem(
                         icon = Icons.Default.Map,
-                        title = "Офлайн-карта Череповца",
-                        description = "Карта города всегда доступна прямо на телефоне, даже без подключения к интернету."
+                        title = "Офлайн-карта",
+                        description = "Работает в любое время прямо на телефоне, даже без подключения к Интернету."
                     )
 
                     FeatureItem(
                         icon = Icons.Default.Apartment,
                         title = "Корпуса и общежития",
-                        description = "Быстрый поиск учебных зданий, институтов и общежитий ЧГУ с адресами."
+                        description = "Быстрый поиск зданий университета, факультетов и адресов на карте."
                     )
 
                     FeatureItem(
                         icon = Icons.Default.DateRange,
                         title = "Студенческие события",
-                        description = "Расписание университетских мероприятий и возможность сохранять их в избранное."
+                        description = "Актуальное расписание университетских мероприятий с добавлением в календарь и избранное."
                     )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(28.dp))
-
+            // Нижняя часть: плашка геопозиции и кнопки действий
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 // Карточка с объяснением запроса разрешения на геолокацию
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -157,7 +154,7 @@ fun WelcomeScreen(
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.Top
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
                             modifier = Modifier.size(40.dp),
@@ -178,14 +175,14 @@ fun WelcomeScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Зачем нужна геолокация?",
+                                text = "Геопозиция",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Чтобы показывать ваше местоположение на карте и помогать быстро ориентироваться между корпусами. Мы не передаем вашу геопозицию третьим лицам.",
+                                text = "Нужна для отображения вашего местоположения на карте.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
                                 lineHeight = 18.sp
@@ -193,15 +190,9 @@ fun WelcomeScreen(
                         }
                     }
                 }
-            }
 
-            // Нижняя часть: кнопки действий
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+                Spacer(modifier = Modifier.height(16.dp))
+
                 // Главная фирменная красная кнопка
                 Button(
                     onClick = {

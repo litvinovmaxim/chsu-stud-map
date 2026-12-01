@@ -32,9 +32,11 @@ data class BuildingsUiState(
 ) {
     val filtered: List<OsmPlaceDto>
         get() {
+            if (isLoading) return emptyList()
+            val categoryFiltered = places.filter { it.category.equals(category.apiValue, ignoreCase = true) }
             val q = query.trim()
-            if (q.isEmpty()) return places
-            return places.filter {
+            if (q.isEmpty()) return categoryFiltered
+            return categoryFiltered.filter {
                 it.name.contains(q, ignoreCase = true) ||
                     it.address.orEmpty().contains(q, ignoreCase = true)
             }
@@ -81,7 +83,7 @@ class BuildingsViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onCategorySelected(category: CampusCategory) {
         if (category == _ui.value.category) return
-        _ui.update { it.copy(category = category, selected = null) }
+        _ui.update { it.copy(category = category, selected = null, places = emptyList(), isLoading = true, error = null) }
         load()
     }
 
@@ -90,14 +92,26 @@ class BuildingsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun load() {
-        val category = _ui.value.category
+        val targetCategory = _ui.value.category
         viewModelScope.launch {
             _ui.update { it.copy(isLoading = true, error = null) }
             try {
-                val places = container.placeRepository.getCampusPlaces(category.apiValue)
-                _ui.update { it.copy(isLoading = false, places = places) }
+                val places = container.placeRepository.getCampusPlaces(targetCategory.apiValue)
+                _ui.update { current ->
+                    if (current.category == targetCategory) {
+                        current.copy(isLoading = false, places = places)
+                    } else {
+                        current
+                    }
+                }
             } catch (e: Exception) {
-                _ui.update { it.copy(isLoading = false, error = e.toUserMessage(), places = emptyList()) }
+                _ui.update { current ->
+                    if (current.category == targetCategory) {
+                        current.copy(isLoading = false, error = e.toUserMessage(), places = emptyList())
+                    } else {
+                        current
+                    }
+                }
             }
         }
     }

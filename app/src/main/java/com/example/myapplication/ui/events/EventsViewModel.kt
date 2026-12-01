@@ -24,22 +24,36 @@ data class EventsUiState(
     val favoriteIds: Set<Int> = emptySet()
 ) {
     val filters: List<String>
-        get() = listOf(ALL_FILTER) + events.mapNotNull { it.type }.distinct()
+        get() {
+            val activeEvents = events.filter { !it.isPast() }
+            val types = activeEvents.mapNotNull { it.type }.distinct()
+            return listOf(ALL_FILTER, PAST_FILTER) + types
+        }
 
     val filtered: List<EventDto>
         get() {
-            val byType = if (filter == ALL_FILTER) events else events.filter { it.type == filter }
+            val subset = when (filter) {
+                PAST_FILTER -> events.filter { it.isPast() }
+                ALL_FILTER -> events.filter { !it.isPast() }
+                else -> events.filter { !it.isPast() && it.type.equals(filter, ignoreCase = true) }
+            }
             val q = query.trim()
-            if (q.isEmpty()) return byType
-            return byType.filter {
+            if (q.isEmpty()) return subset
+            return subset.filter {
                 it.title.contains(q, ignoreCase = true) ||
-                    it.description.orEmpty().contains(q, ignoreCase = true)
+                    it.description.orEmpty().contains(q, ignoreCase = true) ||
+                    it.location.orEmpty().contains(q, ignoreCase = true)
             }
         }
 
     companion object {
         const val ALL_FILTER = "Все"
+        const val PAST_FILTER = "Прошедшие"
     }
+}
+
+fun EventDto.isPast(): Boolean {
+    return status.equals("Окончено", ignoreCase = true)
 }
 
 class EventsViewModel(application: Application) : AndroidViewModel(application) {

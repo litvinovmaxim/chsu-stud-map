@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +59,8 @@ fun FavoritePlacesScreen(
     onRemove: (Int) -> Unit,
     onPlaceClick: (PlaceResponseDto) -> Unit
 ) {
+    var placeToDelete by remember { mutableStateOf<PlaceResponseDto?>(null) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -84,11 +88,55 @@ fun FavoritePlacesScreen(
                     PlaceRow(
                         place = place,
                         onClick = { onPlaceClick(place) },
-                        onRemove = onRemove
+                        onRemove = { placeToDelete = place }
                     )
                 }
             }
         }
+    }
+
+    if (placeToDelete != null) {
+        val targetPlace = placeToDelete!!
+        AlertDialog(
+            onDismissRequest = { placeToDelete = null },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = "Удалить из избранного?",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = "Вы точно хотите удалить «${targetPlace.name}» из избранного?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val id = targetPlace.id
+                        placeToDelete = null
+                        onRemove(id)
+                    }
+                ) {
+                    Text(
+                        text = "Удалить",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { placeToDelete = null }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 }
 
@@ -102,6 +150,7 @@ fun MyEventsScreen(
 ) {
     // Храним выбранное событие, чтобы показать его карточку во весь экран
     var selectedEvent by remember { mutableStateOf<EventDto?>(null) }
+    var eventToDelete by remember { mutableStateOf<EventDto?>(null) }
 
     // Если тыкнули на событие — показываем его детальную карточку
     if (selectedEvent != null) {
@@ -146,11 +195,56 @@ fun MyEventsScreen(
                 items(state.events, key = { it.id }) { event ->
                     EventRow(
                         event = event,
-                        onClick = { selectedEvent = event }
+                        onClick = { selectedEvent = event },
+                        onRemove = { eventToDelete = event }
                     )
                 }
             }
         }
+    }
+
+    if (eventToDelete != null) {
+        val targetEvent = eventToDelete!!
+        AlertDialog(
+            onDismissRequest = { eventToDelete = null },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = "Удалить событие?",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = "Вы точно хотите удалить событие «${targetEvent.title}» из моих событий?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val event = targetEvent
+                        eventToDelete = null
+                        onToggleFavorite(event)
+                    }
+                ) {
+                    Text(
+                        text = "Удалить",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { eventToDelete = null }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 }
 
@@ -158,7 +252,7 @@ fun MyEventsScreen(
 private fun PlaceRow(
     place: PlaceResponseDto,
     onClick: () -> Unit,
-    onRemove: (Int) -> Unit
+    onRemove: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -208,7 +302,7 @@ private fun PlaceRow(
                     )
                 }
             }
-            IconButton(onClick = { onRemove(place.id) }) {
+            IconButton(onClick = onRemove) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Удалить",
@@ -222,7 +316,8 @@ private fun PlaceRow(
 @Composable
 private fun EventRow(
     event: EventDto,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRemove: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier
@@ -276,6 +371,15 @@ private fun EventRow(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+            }
+            if (onRemove != null) {
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Удалить",
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         }

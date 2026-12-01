@@ -28,7 +28,16 @@ data class UserUpdateDto(
     val password: String? = null
 )
 
-// Места
+// Места и Корпуса
+
+data class BuildingResponseDto(
+    val id: Int,
+    val name: String,
+    val address: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val description: String? = null
+)
 
 data class OsmPlaceDto(
     val name: String,
@@ -36,6 +45,7 @@ data class OsmPlaceDto(
     val latitude: Double,
     val longitude: Double,
     val category: String? = null,
+    val description: String? = null,
     @SerializedName("osm_type") val osmType: String? = null,
     @SerializedName("osm_id") val osmId: Long? = null
 )

@@ -18,7 +18,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "API_BASE_URL", "\"http://192.168.0.102:8000/\"")
+        buildConfigField("String", "API_BASE_URL", "\"http://172.17.97.107:8000/\"")
     }
 
     buildTypes {

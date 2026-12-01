@@ -1,5 +1,6 @@
 package ru.chsu.studentmap.data.remote
 
+import ru.chsu.studentmap.data.remote.dto.BuildingResponseDto
 import ru.chsu.studentmap.data.remote.dto.EventDto
 import ru.chsu.studentmap.data.remote.dto.FavoriteEventLinkDto
 import ru.chsu.studentmap.data.remote.dto.MessageResponseDto
@@ -90,6 +91,16 @@ interface StudMapApi {
         @Path("userId") userId: Int,
         @Body data: UserUpdateDto
     ): UserResponseDto
+
+    // ==========================================
+    // Раздел: Корпуса ЧГУ (/buildings)
+    // ==========================================
+
+    @GET("buildings/buildings/")
+    suspend fun getBuildings(): List<BuildingResponseDto>
+
+    @GET("buildings/buildings/{id}")
+    suspend fun getBuildingById(@Path("id") id: Int): BuildingResponseDto
 
     // ==========================================
     // Раздел: Места и карта (/places, /favorites)

@@ -14,6 +14,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import ru.chsu.studentmap.BuildConfig
+import ru.chsu.studentmap.data.local.LocalCacheStore
 import ru.chsu.studentmap.data.local.SessionStore
 import ru.chsu.studentmap.data.remote.StudMapApi
 import ru.chsu.studentmap.data.repository.AuthRepository
@@ -33,6 +34,9 @@ class AppContainer(context: Context) {
 
     // Хранилище токена и локального профиля пользователя
     val sessionStore = SessionStore(context)
+
+    // Локальное хранилище кеша для офлайн-режима
+    val localCacheStore = LocalCacheStore(context)
 
     // Быстрый потокобезопасный кэш токена в памяти для перехватчика OkHttp
     private val tokenRef = AtomicReference<String?>(null)
@@ -97,8 +101,35 @@ class AppContainer(context: Context) {
     }
 
     /**
+     * Перехватчик с автоматическим переключением хостов (127.0.0.1 <-> 10.0.2.2 <-> 192.168.0.102).
+     * Позволяет приложению соединяться с бэкендом как из Android Emulator, так и через adb reverse или по Wi-Fi.
+     */
+    private val hostFallbackInterceptor = Interceptor { chain ->
+        val originalRequest = chain.request()
+        try {
+            chain.proceed(originalRequest)
+        } catch (e: Exception) {
+            val url = originalRequest.url
+            val currentHost = url.host
+            val candidates = listOf("127.0.0.1", "10.0.2.2", "192.168.0.102").filter { it != currentHost }
+            var lastEx: Exception = e
+            for (candidate in candidates) {
+                try {
+                    val fallbackUrl = url.newBuilder().host(candidate).build()
+                    val newRequest = originalRequest.newBuilder().url(fallbackUrl).build()
+                    return@Interceptor chain.proceed(newRequest)
+                } catch (candidateEx: Exception) {
+                    lastEx = candidateEx
+                }
+            }
+            throw lastEx
+        }
+    }
+
+    /**
      * Настройка HTTP-клиента:
      * authInterceptor: подставляет JWT-токен
+     * hostFallbackInterceptor: прозрачный фолбек по хостам бэкенда
      * HttpLoggingInterceptor: логирует отправляемые URL, заголовки и ответы в Logcat
      */
     private val okHttp: OkHttpClient = OkHttpClient.Builder()
@@ -106,6 +137,7 @@ class AppContainer(context: Context) {
         .readTimeout(10, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
         .addInterceptor(authInterceptor)
+        .addInterceptor(hostFallbackInterceptor)
         .addInterceptor(
             HttpLoggingInterceptor().apply {
                 level = if (BuildConfig.DEBUG) {
@@ -135,7 +167,7 @@ class AppContainer(context: Context) {
         onTokenUpdated = { newToken -> tokenRef.set(newToken) }
     )
 
-    val placeRepository = PlaceRepository(api)
-    val favoriteRepository = FavoriteRepository(api)
-    val eventRepository = EventRepository(api)
+    val placeRepository = PlaceRepository(api, localCacheStore)
+    val favoriteRepository = FavoriteRepository(api, localCacheStore)
+    val eventRepository = EventRepository(api, localCacheStore)
 }

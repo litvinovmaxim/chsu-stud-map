@@ -1,12 +1,16 @@
 package ru.chsu.studentmap
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -17,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 // Верхняя панель над картой.
@@ -57,10 +62,26 @@ fun MapTopBarWithFilters(
             ) {
                 PlaceCategory.entries.forEach { category ->
                     val isSelected = category == selectedCategory
+                    val dotColor = when (category) {
+                        PlaceCategory.BUILDINGS -> Color(0xFF1E88E5)
+                        PlaceCategory.DORMITORIES -> Color(0xFFFB8C00)
+                        PlaceCategory.FOOD -> Color(0xFF43A047)
+                        PlaceCategory.FAVORITES -> Color(0xFFF9A825)
+                        PlaceCategory.ALL -> null
+                    }
                     FilterChip(
                         selected = isSelected,
                         onClick = { onCategorySelected(category) },
                         label = { Text(category.title) },
+                        leadingIcon = if (dotColor != null) {
+                            {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .background(dotColor, CircleShape)
+                                )
+                            }
+                        } else null,
                         shape = RoundedCornerShape(12.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary,

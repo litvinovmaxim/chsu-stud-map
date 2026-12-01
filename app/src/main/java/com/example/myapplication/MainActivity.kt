@@ -262,7 +262,7 @@ fun ProfileScreen(
 
                         Spacer(modifier = Modifier.width(16.dp))
 
-                        // Имя, почта и ID пользователя
+                        // Имя и почта пользователя
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = session.displayName,
@@ -274,14 +274,6 @@ fun ProfileScreen(
                                     text = session.email,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (session.userId != null) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "ID аккаунта: #${session.userId}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline
                                 )
                             }
                         }
