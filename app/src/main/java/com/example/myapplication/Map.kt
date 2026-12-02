@@ -37,5 +37,21 @@ val sampleMapPoints = listOf(
     MapPoint("10", "ФОК на Чкалова", PlaceCategory.BUILDINGS, 59.129913, 37.874562, address = "ул. Чкалова, 31А", isCampus = true),
     MapPoint("11", "Студенческое общежитие № 1", PlaceCategory.DORMITORIES, 59.138160, 37.926328, address = "ул. Максима Горького, 42", isCampus = true),
     MapPoint("12", "Студенческое общежитие № 2", PlaceCategory.DORMITORIES, 59.134568, 37.892156, address = "ул. Мира, 7", isCampus = true),
-    MapPoint("13", "Столовая № 5", PlaceCategory.FOOD, 59.124598, 37.931048, address = "Советский проспект, 30Б", isCampus = true)
+    MapPoint("13", "Столовая № 5", PlaceCategory.FOOD, 59.124598, 37.931048, address = "Советский проспект, 30Б", isCampus = true),
+    MapPoint("14", "Шаверма Morsen", PlaceCategory.FOOD, 59.129304, 37.930375),
+    MapPoint("15", "Шаверма Morsen", PlaceCategory.FOOD, 59.133145, 37.922838),
+    MapPoint("16", "Шаверма Morsen", PlaceCategory.FOOD, 59.131497, 37.891936),
+    MapPoint("17", "Шаверма Morsen", PlaceCategory.FOOD, 59.126681, 37.913882),
+    MapPoint("18", "Шаверма Morsen", PlaceCategory.FOOD, 59.093111, 37.913388),
+    MapPoint("19", "Шаверма Morsen", PlaceCategory.FOOD, 59.119864, 38.001153),
+    MapPoint("20", "Шаверма Morsen", PlaceCategory.FOOD, 59.122917, 37.982729),
+    MapPoint("21", "Шаверма Morsen", PlaceCategory.FOOD, 59.084822, 37.91946),
+    MapPoint("22", "Шаверма Morsen", PlaceCategory.FOOD, 59.125259, 37.930276),
+    MapPoint("23", "Шаверма Morsen", PlaceCategory.FOOD, 59.123481, 37.907459),
+    MapPoint("24", "Шаверма Morsen", PlaceCategory.FOOD, 59.146259, 37.945916),
+    MapPoint("25", "Шаверма Morsen", PlaceCategory.FOOD, 59.130435, 38.003363),
+    MapPoint("26", "Шаверма Morsen", PlaceCategory.FOOD, 59.130957, 37.986196),
+    MapPoint("27", "Магазин «Чижик»", PlaceCategory.FOOD, 59.123781, 38.012319),
+    MapPoint("28", "Магазин «Чижик»", PlaceCategory.FOOD, 59.126284, 37.967538),
+    MapPoint("29", "Магазин «Чижик»", PlaceCategory.FOOD, 59.093042, 37.906201)
 )

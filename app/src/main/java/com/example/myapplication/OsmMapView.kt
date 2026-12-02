@@ -175,6 +175,26 @@ fun OsmMapView(
         }
     }
 
+    // Выбор существующей точки карты и догрузка адреса из офлайн-базы при необходимости
+    fun selectPoint(point: MapPoint) {
+        customMarkerPoint = null
+        selectedPoint = point
+        if (!point.address.isNullOrBlank()) {
+            selectedAddress = point.address
+            isResolvingAddress = false
+        } else {
+            selectedAddress = null
+            isResolvingAddress = true
+            scope.launch {
+                val placeInfo = OfflineAddressDatabase.resolvePlace(context, point.latitude, point.longitude)
+                if (selectedPoint?.id == point.id) {
+                    selectedAddress = placeInfo?.address
+                    isResolvingAddress = false
+                }
+            }
+        }
+    }
+
     // Пользователь нажал на карту или мы перешли сюда программно
     fun onSelectPoint(lat: Double, lon: Double) {
         customMarkerPoint = GeoPoint(lat, lon)
@@ -199,15 +219,13 @@ fun OsmMapView(
             return
         }
 
-        // 2. Проверяем: вдруг кликнули прямо в корпус ЧГУ
-        val campusMatch = sampleMapPoints.firstOrNull { p ->
+        // 2. Проверяем: вдруг кликнули прямо в известную точку (корпус, общежитие, питание)
+        val knownMatch = allPoints.firstOrNull { p ->
             Math.abs(p.latitude - lat) < 0.0004 && Math.abs(p.longitude - lon) < 0.0004
         }
 
-        if (campusMatch != null) {
-            selectedPoint = campusMatch
-            selectedAddress = campusMatch.address
-            isResolvingAddress = false
+        if (knownMatch != null) {
+            selectPoint(knownMatch)
             return
         }
 
@@ -344,10 +362,7 @@ fun OsmMapView(
                         // Отключаем стандартный белый балун OSMdroid, чтобы не открывалось 2 карточки
                         infoWindow = null
                         setOnMarkerClickListener { _, _ ->
-                            customMarkerPoint = null
-                            selectedPoint = point
-                            selectedAddress = point.address
-                            isResolvingAddress = false
+                            selectPoint(point)
                             true
                         }
                     }
@@ -433,52 +448,38 @@ fun OsmMapView(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        when {
-                            point.isCampus -> {
-                                val (badgeBg, badgeText, badgeLabel) = when (point.category) {
-                                    PlaceCategory.DORMITORIES -> Triple(Color(0xFFFFF3E0), Color(0xFFE65100), "Общежитие ЧГУ")
-                                    PlaceCategory.FOOD -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), "Столовая ЧГУ")
-                                    else -> Triple(Color(0xFFE3F2FD), Color(0xFF1565C0), "Корпус ЧГУ")
-                                }
-                                Surface(
-                                    color = badgeBg,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = badgeLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = badgeText,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                        val badgeStyle = when {
+                            point.category == PlaceCategory.FOOD -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), "Быстрое питание")
+                            point.isCampus && point.category == PlaceCategory.DORMITORIES -> Triple(Color(0xFFFFF3E0), Color(0xFFE65100), "Общежитие ЧГУ")
+                            point.isCampus -> Triple(Color(0xFFE3F2FD), Color(0xFF1565C0), "Корпус ЧГУ")
+                            isFavorite -> Triple(Color(0xFFFFF8E1), Color(0xFFB78103), "★ В вашем избранном")
+                            else -> null
+                        }
+                        if (badgeStyle != null) {
+                            val (badgeBg, badgeText, badgeLabel) = badgeStyle
+                            Surface(
+                                color = badgeBg,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = badgeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = badgeText,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
                             }
-                            isFavorite -> {
-                                Surface(
-                                    color = Color(0xFFFFF8E1),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = "★ В вашем избранном",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFB78103),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                            else -> {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = "Точка на карте",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                        } else {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "Точка на карте",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
                             }
                         }
 
@@ -695,7 +696,11 @@ fun OsmMapView(
                                 address = currentAddr,
                                 latitude = point.latitude,
                                 longitude = point.longitude,
-                                category = if (point.isCampus) point.category.name.lowercase() else "custom"
+                                category = if (point.isCampus || point.category == PlaceCategory.FOOD) {
+                                    point.category.name.lowercase()
+                                } else {
+                                    "custom"
+                                }
                             )
                             showAddDialog = false
                             onAddFavorite?.invoke(dto) { msg ->
