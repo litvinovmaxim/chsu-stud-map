@@ -19,12 +19,3 @@ def update_user(data: user_schema.UserUpdate, current_user: User = Depends(get_c
         raise HTTPException(status_code=404, detail="User not found")
 
     return user
-
-'''@router.delete("/delete/{user_id}")
-def delete_user(user_id: int, db: Session = Depends(get_db)):
-    result = user_service.delete_user(db, user_id)
-
-    if not result:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    return {"message": "Account successfully deleted"}'''

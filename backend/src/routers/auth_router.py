@@ -11,7 +11,6 @@ security = HTTPBearer()
 
 router = APIRouter(tags=["Auth"])
 
-
 @router.post("/register")
 def register(
     name: str,
@@ -27,25 +26,16 @@ def register(
 @router.post("/login")
 def login(email: str, password: str, db: Session = Depends(get_db)):
     user = auth_service.login_user(email, password, db)
-
-    access_token = create_access_token({
-        "sub": str(user.id)
-    })
-
+    access_token = create_access_token({"sub": str(user.id)})
     return {
         "access_token": access_token,
         "token_type": "bearer"
     }
 
-
 @router.post("/logout")
-def logout(
-    db: Session = Depends(get_db),
-    credentials: HTTPAuthorizationCredentials = Depends(security)
-):
+def logout(db: Session = Depends(get_db), credentials: HTTPAuthorizationCredentials = Depends(security)):
     token = credentials.credentials
     user = auth_service.verify_token(token)
-
     return {
         "status_code": 200,
         "message": "Successfully logged out"

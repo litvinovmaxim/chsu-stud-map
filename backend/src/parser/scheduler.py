@@ -4,10 +4,8 @@ from src.parser.event_parser import parse_and_save
 
 scheduler = BackgroundScheduler()
 
-
 def run_parser_job():
     db = SessionLocal()
-
     try:
         print("Запуск автоматического парсера...")
         parse_and_save(db)
@@ -18,7 +16,6 @@ def run_parser_job():
 
     finally:
         db.close()
-
 
 def start_scheduler():
     if not scheduler.running:
@@ -33,9 +30,7 @@ def start_scheduler():
             replace_existing=True,
             max_instances=1
         )
-
         scheduler.start()
-
 
 def stop_scheduler():
     if scheduler.running:

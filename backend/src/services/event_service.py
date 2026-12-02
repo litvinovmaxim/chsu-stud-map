@@ -7,9 +7,7 @@ from src.models.organizer_event_model import OrganizerEvent
 
 def event_to_dict(event, is_favorite=False):
     """Преобразует мероприятие в данные для ответа API"""
-
     organizers = []
-
     for link in event.organizers:
         organizer = link.organizer
 
@@ -21,7 +19,6 @@ def event_to_dict(event, is_favorite=False):
                 "email": organizer.email,
                 "phone_number": organizer.phone_number
             })
-
     return {
         "id": event.id,
         "title": event.title,
@@ -36,7 +33,6 @@ def event_to_dict(event, is_favorite=False):
         "is_favorite": is_favorite
     }
 
-
 def get_events(
     db: Session,
     user_id: int | None = None,
@@ -48,9 +44,7 @@ def get_events(
     """Получает список мероприятий с необязательными фильтрами"""
 
     query = db.query(Event).options(
-        selectinload(Event.organizers).joinedload(
-            OrganizerEvent.organizer
-        )
+        selectinload(Event.organizers).joinedload(OrganizerEvent.organizer)
     )
 
     if search:
@@ -83,11 +77,7 @@ def get_events(
         favorite_ids = {
             row[0]
             for row in db.query(UserEvent.id_event)
-            .filter(
-                UserEvent.id_user == user_id,
-                UserEvent.id_event.in_(event_ids)
-            )
-            .all()
+            .filter(UserEvent.id_user == user_id, UserEvent.id_event.in_(event_ids)).all()
         }
 
     return [
@@ -97,7 +87,6 @@ def get_events(
         )
         for event in events
     ]
-
 
 def get_event_by_id(db: Session, event_id: int, user_id: int | None = None):
     """Получает подробную информацию об одном мероприятии"""
@@ -128,7 +117,6 @@ def get_event_by_id(db: Session, event_id: int, user_id: int | None = None):
                 .first()
                 is not None
         )
-
     return event_to_dict(event, is_favorite)
 
 
@@ -147,41 +135,32 @@ def get_favorite_events(db: Session, user_id: int):
         .order_by(Event.event_date.asc())
         .all()
     )
-
     return [
         event_to_dict(event, is_favorite=True)
         for event in events
     ]
 
-
 def add_favorite_event(db: Session, user_id: int, event_id: int):
     """Добавляет мероприятие в избранное"""
 
     event = db.query(Event).filter(Event.id == event_id).first()
-
     if not event:
         return None
-
     favorite = (
         db.query(UserEvent)
         .filter(
             UserEvent.id_user == user_id,
             UserEvent.id_event == event_id
-        )
-        .first()
+        ).first()
     )
-
     if not favorite:
         favorite = UserEvent(
             id_user=user_id,
             id_event=event_id
         )
-
         db.add(favorite)
         db.commit()
-
     return True
-
 
 def remove_favorite_event(db: Session, user_id: int, event_id: int):
     """Удаляет мероприятие из избранного"""
@@ -191,10 +170,8 @@ def remove_favorite_event(db: Session, user_id: int, event_id: int):
         .filter(
             UserEvent.id_user == user_id,
             UserEvent.id_event == event_id
-        )
-        .first()
+        ).first()
     )
-
     if favorite:
         db.delete(favorite)
         db.commit()

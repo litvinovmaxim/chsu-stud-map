@@ -14,11 +14,7 @@ def get_my_favorite_events(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    return event_service.get_favorite_events(
-        db,
-        current_user.id
-    )
-
+    return event_service.get_favorite_events(db, current_user.id)
 
 # Поиск мероприятий
 @router.get("/search", response_model=list[EventResponse])
@@ -27,18 +23,11 @@ def search_events(
     status: str | None = Query(default=None),
     db: Session = Depends(get_db)
 ):
-    return event_service.get_events(
-        db=db,
-        search=search,
-        status=status
-    )
-
+    return event_service.get_events(db=db, search=search, status=status)
 
 # Получить все мероприятия
 @router.get("/", response_model=list[EventResponse])
-def get_events(
-    db: Session = Depends(get_db)
-):
+def get_events(db: Session = Depends(get_db)):
     return event_service.get_events(
         db=db,
         search=None,
@@ -47,26 +36,16 @@ def get_events(
         status=None
     )
 
-
 # Подробная информация о мероприятии
 @router.get("/{event_id}", response_model=EventResponse)
-def get_event(
-    event_id: int,
-    db: Session = Depends(get_db)
-):
-    event = event_service.get_event_by_id(
-        db,
-        event_id
-    )
-
+def get_event(event_id: int, db: Session = Depends(get_db)):
+    event = event_service.get_event_by_id(db, event_id)
     if not event:
         raise HTTPException(
             status_code=404,
             detail="Event not found"
         )
-
     return event
-
 
 # Добавить мероприятие в избранное
 @router.post("/{event_id}/favorite")
@@ -75,20 +54,13 @@ def add_event_to_favorites(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    result = event_service.add_favorite_event(
-        db,
-        current_user.id,
-        event_id
-    )
-
+    result = event_service.add_favorite_event(db, current_user.id, event_id)
     if not result:
         raise HTTPException(
             status_code=404,
             detail="Event not found"
         )
-
     return {"is_favorite": True}
-
 
 # Удалить мероприятие из избранного
 @router.delete("/{event_id}/favorite")
@@ -102,5 +74,4 @@ def remove_event_from_favorites(
         current_user.id,
         event_id
     )
-
     return {"is_favorite": False}
